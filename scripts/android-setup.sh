@@ -49,5 +49,11 @@ fi
 # ícono de la app (generado con scripts/generar_iconos.py a partir de icono-negro.png)
 cp -r resources/android/res/. android/app/src/main/res/
 
+# splash de Android 12+: fondo oscuro con el ícono, luego el tema normal de la app
+STYLES="android/app/src/main/res/values/styles.xml"
+if ! grep -q "windowSplashScreenBackground" "$STYLES"; then
+  perl -0pi -e 's#(<style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">)#$1\n        <item name="windowSplashScreenBackground">\@color/ic_launcher_background</item>\n        <item name="windowSplashScreenAnimatedIcon">\@mipmap/ic_launcher_foreground</item>\n        <item name="postSplashScreenTheme">\@style/AppTheme.NoActionBar</item>#' "$STYLES"
+fi
+
 npx cap sync android
 echo "Listo. Abre el proyecto con: npx cap open android"

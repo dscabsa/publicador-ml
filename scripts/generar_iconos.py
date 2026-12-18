@@ -35,3 +35,17 @@ os.makedirs(os.path.join(OUT, 'values'), exist_ok=True)
 open(os.path.join(OUT, 'values', 'ic_launcher_background.xml'), 'w').write(
     '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#0B1119</color>\n</resources>\n')
 print('Íconos generados en', OUT)
+
+# Pantalla de arranque (Android 11 y anteriores, y fondo mientras carga): logo centrado sobre el fondo oscuro.
+# En Android 12+ el sistema dibuja el ícono (ic_launcher_foreground) sobre windowSplashScreenBackground.
+SPLASH = {'mdpi': (320, 480), 'hdpi': (480, 800), 'xhdpi': (720, 1280), 'xxhdpi': (960, 1600), 'xxxhdpi': (1280, 1920)}
+def splash(w, h):
+    img = Image.new('RGBA', (w, h), FONDO)
+    k = round(min(w, h) * 0.42)
+    img.alpha_composite(SRC.resize((k, k), Image.LANCZOS), ((w - k) // 2, (h - k) // 2))
+    return img.convert('RGB')
+for dens, (w, h) in SPLASH.items():
+    guardar(splash(w, h), f'drawable-port-{dens}', 'splash.png')
+    guardar(splash(h, w), f'drawable-land-{dens}', 'splash.png')
+guardar(splash(320, 480), 'drawable', 'splash.png')
+print('Splash generado')
