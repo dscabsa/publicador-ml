@@ -103,3 +103,18 @@
 .foto.agregar ion-icon {
   font-size: 26px;
 }
+
+/* ---------- Ayuda ---------- */
+.ayuda {
+  padding: 4px 16px 12px;
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+.ayuda ol,
+.ayuda ul {
+  margin: 0;
+  padding-left: 20px;
+}
+.ayuda li {
+  margin-bottom: 8px;
+}

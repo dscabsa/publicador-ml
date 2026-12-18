@@ -20,7 +20,7 @@ import {
   IonToolbar,
   useIonViewWillEnter,
 } from '@ionic/react';
-import { add, settingsOutline } from 'ionicons/icons';
+import { add, helpCircleOutline, settingsOutline } from 'ionicons/icons';
 import { useState } from 'react';
 import { leerSesion, mensaje } from '../services/ajustes';
 import AvisoActualizacion from './AvisoActualizacion';
@@ -55,6 +55,9 @@ const Inicio: React.FC = () => {
         <IonToolbar color="primary">
           <IonTitle>Mis publicaciones</IonTitle>
           <IonButtons slot="end">
+            <IonButton routerLink="/ayuda" aria-label="Cómo funciona">
+              <IonIcon slot="icon-only" icon={helpCircleOutline} />
+            </IonButton>
             <IonButton routerLink="/ajustes" aria-label="Ajustes">
               <IonIcon slot="icon-only" icon={settingsOutline} />
             </IonButton>
@@ -78,6 +81,7 @@ const Inicio: React.FC = () => {
           <div className="aviso">
             <p>Para empezar, captura los datos de tu aplicación del DevCenter e inicia sesión con Mercado Libre.</p>
             <IonButton routerLink="/ajustes" size="small">Ir a Ajustes</IonButton>
+            <IonButton routerLink="/ayuda" size="small" fill="clear">Cómo funciona</IonButton>
           </div>
         )}
         {error && <p className="error ion-padding">{error}</p>}

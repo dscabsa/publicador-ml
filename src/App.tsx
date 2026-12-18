@@ -2,6 +2,7 @@ import { IonApp, IonRouterOutlet, setupIonicReact } from '@ionic/react';
 import { IonReactRouter } from '@ionic/react-router';
 import { Redirect, Route } from 'react-router-dom';
 import Ajustes from './pages/Ajustes';
+import Ayuda from './pages/Ayuda';
 import Detalle from './pages/Detalle';
 import Inicio from './pages/Inicio';
 import Nueva from './pages/Nueva';
@@ -25,6 +26,7 @@ const App: React.FC = () => (
         <Route exact path="/nueva" component={Nueva} />
         <Route exact path="/publicacion/:id" component={Detalle} />
         <Route exact path="/ajustes" component={Ajustes} />
+        <Route exact path="/ayuda" component={Ayuda} />
         <Route exact path="/">
           <Redirect to="/inicio" />
         </Route>
