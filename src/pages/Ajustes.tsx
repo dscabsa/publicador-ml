@@ -17,7 +17,7 @@ import {
   useIonToast,
   useIonViewWillEnter,
 } from '@ionic/react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { guardarAjustes, leerAjustes, leerSesion, mensaje, REDIRECT_DEFAULT, type Ajustes as TAjustes, type Sesion } from '../services/ajustes';
 import { cerrarSesion, iniciarSesion } from '../services/auth';
 
@@ -27,10 +27,14 @@ const Ajustes: React.FC = () => {
   const [cargando, setCargando] = useState(false);
   const [toast] = useIonToast();
 
-  useIonViewWillEnter(() => {
+  const cargar = () => {
     leerAjustes().then(setA);
     leerSesion().then(setSesion);
-  });
+  };
+  // La página debe dibujar siempre su IonPage: si regresa null mientras carga, Ionic no hace la transición
+  // ni dispara useIonViewWillEnter, y la pantalla nunca se abre.
+  useEffect(cargar, []);
+  useIonViewWillEnter(cargar);
 
   const cambiar = async (c: Partial<TAjustes>) => setA(await guardarAjustes(c));
 
@@ -52,7 +56,6 @@ const Ajustes: React.FC = () => {
     setSesion(null);
   };
 
-  if (!a) return null;
   return (
     <IonPage>
       <IonHeader>
@@ -64,6 +67,10 @@ const Ajustes: React.FC = () => {
         </IonToolbar>
       </IonHeader>
       <IonContent>
+        {!a ? (
+          <div className="vacio"><IonSpinner /></div>
+        ) : (
+        <>
         <IonList inset>
           <IonListHeader>
             <IonLabel>Cuenta de Mercado Libre</IonLabel>
@@ -114,7 +121,9 @@ const Ajustes: React.FC = () => {
           Los datos están en developers.mercadolibre.com.mx, en Mis aplicaciones. La Redirect URI debe ser idéntica a la
           registrada allá; la app la intercepta y nunca la abre. Todo se guarda solo en este teléfono.
         </p>
-        <IonNote className="ion-padding-horizontal">Publicador ML 1.0</IonNote>
+        <IonNote className="ion-padding-horizontal">Publicador ML 1.0.1</IonNote>
+        </>
+        )}
       </IonContent>
     </IonPage>
   );
