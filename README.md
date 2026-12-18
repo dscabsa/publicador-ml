@@ -61,8 +61,13 @@ Cada vez que cambies código: `npm run build && npx cap sync android`.
 src/
   pages/      Inicio (mis publicaciones), Nueva, Detalle, Ajustes
   services/   ajustes.ts (Preferences), auth.ts (OAuth + PKCE), ml.ts (API), claude.ts (compartir / pegar)
-scripts/      android-setup.sh
+scripts/      android-setup.sh, generar_iconos.py
+resources/    íconos de Android generados de icono-negro.png
+icono-negro.png  imagen de la app (fuente del ícono)
 ```
+
+Para cambiar el ícono: reemplaza `icono-negro.png` (cuadrado, ideal 1024×1024) y corre
+`python3 scripts/generar_iconos.py`.
 
 ## Pendiente / ideas
 
