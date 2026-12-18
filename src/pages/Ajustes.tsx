@@ -11,6 +11,7 @@ import {
   IonListHeader,
   IonNote,
   IonPage,
+  IonProgressBar,
   IonSpinner,
   IonTitle,
   IonToolbar,
@@ -20,6 +21,7 @@ import {
 import { useEffect, useState } from 'react';
 import { guardarAjustes, leerAjustes, leerSesion, mensaje, REDIRECT_DEFAULT, type Ajustes as TAjustes, type Sesion } from '../services/ajustes';
 import { cerrarSesion, iniciarSesion } from '../services/auth';
+import { buscarActualizacion, instalar, versionActual } from '../services/actualizar';
 
 const Ajustes: React.FC = () => {
   const [a, setA] = useState<TAjustes | null>(null);
@@ -35,6 +37,28 @@ const Ajustes: React.FC = () => {
   // ni dispara useIonViewWillEnter, y la pantalla nunca se abre.
   useEffect(cargar, []);
   useIonViewWillEnter(cargar);
+
+  const [version, setVersion] = useState('');
+  const [avance, setAvance] = useState<number | null>(null);
+  useEffect(() => {
+    versionActual().then((v) => setVersion(v.version));
+  }, []);
+
+  const actualizar = async () => {
+    setAvance(0);
+    try {
+      const v = await buscarActualizacion();
+      if (!v) toast({ message: 'Ya tienes la versión más reciente.', duration: 2500 });
+      else {
+        toast({ message: `Descargando la versión ${v.version}…`, duration: 2000 });
+        await instalar(v, setAvance);
+      }
+    } catch (e) {
+      toast({ message: mensaje(e), duration: 5000, color: 'danger' });
+    } finally {
+      setAvance(null);
+    }
+  };
 
   const cambiar = async (c: Partial<TAjustes>) => setA(await guardarAjustes(c));
 
@@ -121,7 +145,21 @@ const Ajustes: React.FC = () => {
           Los datos están en developers.mercadolibre.com.mx, en Mis aplicaciones. La Redirect URI debe ser idéntica a la
           registrada allá; la app la intercepta y nunca la abre. Todo se guarda solo en este teléfono.
         </p>
-        <IonNote className="ion-padding-horizontal">Publicador ML 1.0.1</IonNote>
+        <IonList inset>
+          <IonListHeader>
+            <IonLabel>Versión</IonLabel>
+          </IonListHeader>
+          <IonItem lines="none">
+            <IonLabel>Publicador ML {version}</IonLabel>
+            <IonButton slot="end" fill="outline" disabled={avance !== null} onClick={actualizar}>
+              Buscar actualización
+            </IonButton>
+          </IonItem>
+          {avance !== null && <IonProgressBar value={avance} />}
+        </IonList>
+        <IonNote className="ion-padding-horizontal nota">
+          La primera vez Android pide permitir instalar apps desde Publicador ML.
+        </IonNote>
         </>
         )}
       </IonContent>

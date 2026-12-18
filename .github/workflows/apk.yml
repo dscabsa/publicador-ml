@@ -1,14 +1,23 @@
-# Compila el APK en los servidores de GitHub, gratis.
-# Se ejecuta en cada push o a mano desde la pestaña Actions > "Compilar APK" > Run workflow.
+# Compila el APK en los servidores de GitHub, gratis, y en main lo publica como Release para que la app
+# se actualice sola (Ajustes > Buscar actualización, o el aviso en Inicio).
+# Secretos del repo (Settings > Secrets and variables > Actions):
+#   KEYSTORE_BASE64    llave de firma (.jks) en base64
+#   KEYSTORE_PASSWORD  contraseña de la llave
+# Sin ellos compila igual, pero no publica Release (cada APK tendría otra firma y no se podría actualizar).
 name: Compilar APK
 
 on:
   push:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   apk:
     runs-on: ubuntu-latest
+    env:
+      VERSION_CODE: ${{ github.run_number }}
     steps:
       - uses: actions/checkout@v4
 
@@ -25,6 +34,20 @@ jobs:
         with:
           packages: platform-tools
 
+      - name: Llave de firma
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/publicador.jks"
+            echo "KEYSTORE_FILE=$RUNNER_TEMP/publicador.jks" >> "$GITHUB_ENV"
+            echo "KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "FIRMADO=1" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Sin secretos KEYSTORE_*: el APK se firma con una llave temporal y no se publica Release."
+          fi
+
       - name: Preparar la app
         run: |
           npm install
@@ -36,8 +59,19 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/publicador-ml-1.0.$VERSION_CODE.apk"
 
       - uses: actions/upload-artifact@v4
         with:
           name: publicador-ml-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: publicador-ml-1.0.${{ github.run_number }}.apk
+
+      - name: Publicar Release
+        if: github.ref == 'refs/heads/main' && env.FIRMADO == '1'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: Publicador ML 1.0.${{ github.run_number }}
+          body: ${{ github.event.head_commit.message }}
+          files: publicador-ml-1.0.${{ github.run_number }}.apk
+          make_latest: true

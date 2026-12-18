@@ -42,6 +42,17 @@ preflight CORS, así que desde el WebView normal no funcionarían. Por eso la ap
 Sube el contenido de esta carpeta al repo `dscabsa/publicador-ml`. El workflow `.github/workflows/apk.yml`
 compila en cada push; en *Actions* descarga **publicador-ml-apk** cuando termine en verde (5 a 10 minutos).
 
+## Actualizaciones desde la app
+
+Cada push a `main` compila el APK y lo publica como Release `v1.0.<n>` (n = número de corrida = versionCode).
+La app revisa el último Release al abrir (aviso en Inicio) o en **Ajustes > Buscar actualización**, descarga
+el APK y abre el instalador de Android (la primera vez pide permitir instalar apps desde Publicador ML).
+
+Para que Android instale una versión encima de otra, todas van firmadas con la misma llave. El workflow la toma
+de dos secretos del repo (*Settings > Secrets and variables > Actions*): `KEYSTORE_BASE64` (el .jks en base64)
+y `KEYSTORE_PASSWORD`. Sin ellos compila con una llave temporal y no publica Release. La llave no está en el repo;
+si se pierde, hay que desinstalar la app y empezar con una nueva.
+
 ## Compilar en tu computadora
 
 Requisitos: Node.js 20+, Android Studio.
@@ -60,7 +71,8 @@ Cada vez que cambies código: `npm run build && npx cap sync android`.
 ```
 src/
   pages/      Inicio (mis publicaciones), Nueva, Detalle, Ajustes
-  services/   ajustes.ts (Preferences), auth.ts (OAuth + PKCE), ml.ts (API), claude.ts (compartir / pegar)
+  services/   ajustes.ts (Preferences), auth.ts (OAuth + PKCE), ml.ts (API), claude.ts (compartir / pegar),
+              actualizar.ts (Release de GitHub → instalador)
 scripts/      android-setup.sh, generar_iconos.py
 resources/    íconos de Android generados de icono-negro.png
 icono-negro.png  imagen de la app (fuente del ícono)

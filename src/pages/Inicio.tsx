@@ -23,6 +23,7 @@ import {
 import { add, settingsOutline } from 'ionicons/icons';
 import { useState } from 'react';
 import { leerSesion, mensaje } from '../services/ajustes';
+import AvisoActualizacion from './AvisoActualizacion';
 import { ESTADOS, misPublicaciones, moneda, type Publicacion } from '../services/ml';
 
 const Inicio: React.FC = () => {
@@ -72,6 +73,7 @@ const Inicio: React.FC = () => {
           <IonRefresherContent />
         </IonRefresher>
 
+        <AvisoActualizacion />
         {!conSesion && (
           <div className="aviso">
             <p>Para empezar, captura los datos de tu aplicación del DevCenter e inicia sesión con Mercado Libre.</p>
