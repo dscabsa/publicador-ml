@@ -1,0 +1,39 @@
+/* Azul profundo como color de la app; amarillo de acento. */
+:root {
+  --ion-font-family: Roboto, 'Segoe UI', system-ui, sans-serif;
+
+  --ion-color-primary: #1f4e8c;
+  --ion-color-primary-rgb: 31, 78, 140;
+  --ion-color-primary-contrast: #ffffff;
+  --ion-color-primary-contrast-rgb: 255, 255, 255;
+  --ion-color-primary-shade: #1b457b;
+  --ion-color-primary-tint: #356098;
+
+  --ion-color-danger: #d93a2b;
+  --ion-color-danger-rgb: 217, 58, 43;
+  --ion-color-danger-contrast: #ffffff;
+  --ion-color-danger-contrast-rgb: 255, 255, 255;
+  --ion-color-danger-shade: #bf3326;
+  --ion-color-danger-tint: #dd4e40;
+
+  --rojo: #d93a2b;
+  --rojo-rgb: 217, 58, 43;
+  --texto-suave: #5f6b75;
+  --superficie: #f2f4f5;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ion-color-primary: #7aa7e0;
+    --ion-color-primary-rgb: 122, 167, 224;
+    --ion-color-primary-contrast: #0d1a2b;
+    --ion-color-primary-contrast-rgb: 13, 26, 43;
+    --ion-color-primary-shade: #6b93c5;
+    --ion-color-primary-tint: #87b0e3;
+
+    --rojo: #ef5b4c;
+    --rojo-rgb: 239, 91, 76;
+    --texto-suave: #9aa6b0;
+    --superficie: #1c2124;
+  }
+}
