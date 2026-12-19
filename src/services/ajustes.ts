@@ -5,6 +5,8 @@ export interface Ajustes {
   clientId: string;
   clientSecret: string;
   redirectUri: string;
+  /** Tiene RFC registrado en Mercado Libre: cambia las retenciones de ISR e IVA. */
+  conRfc: boolean;
 }
 
 export interface Sesion {
@@ -23,7 +25,7 @@ const K_SESION = 'sesion';
 
 export async function leerAjustes(): Promise<Ajustes> {
   const { value } = await Preferences.get({ key: K_AJUSTES });
-  return { clientId: '', clientSecret: '', redirectUri: REDIRECT_DEFAULT, ...(value ? JSON.parse(value) : {}) };
+  return { clientId: '', clientSecret: '', redirectUri: REDIRECT_DEFAULT, conRfc: true, ...(value ? JSON.parse(value) : {}) };
 }
 
 export async function guardarAjustes(cambios: Partial<Ajustes>): Promise<Ajustes> {

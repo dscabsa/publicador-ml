@@ -32,6 +32,7 @@ import {
 import { camera, closeCircle, images, sparklesOutline, clipboardOutline } from 'ionicons/icons';
 import { useMemo, useRef, useState } from 'react';
 import { mensaje } from '../services/ajustes';
+import Ganancia, { type Calculo } from './Ganancia';
 import { leerRespuesta, pedirAClaude } from '../services/claude';
 import {
   atributosCategoria,
@@ -89,6 +90,7 @@ const Nueva: React.FC = () => {
   const [tipo, setTipo] = useState('');
   const [garantia, setGarantia] = useState('sin');
   const [desc, setDesc] = useState('');
+  const [calculo, setCalculo] = useState<Calculo | null>(null);
   const [progreso, setProgreso] = useState<{ texto: string; fraccion?: number } | null>(null);
   const [toast] = useIonToast();
   const [alerta] = useIonAlert();
@@ -253,7 +255,12 @@ const Nueva: React.FC = () => {
       const tipoNombre = tipos.find((t) => t.id === tipo)?.name || tipo;
       alerta({
         header: '¿Publicar?',
-        message: `"${datos.title}" por ${moneda(datos.price)}, ${datos.available_quantity} disponible(s), publicación ${tipoNombre}. Mercado Libre cobra la comisión de ese tipo de publicación cuando vendas.`,
+        message:
+          `"${datos.title}" por ${moneda(datos.price)}, ${datos.available_quantity} disponible(s), publicación ${tipoNombre}.` +
+          (calculo && calculo.precio === datos.price
+            ? ` Por cada venta recibes aprox. ${moneda(calculo.recibes)} (comisión ${moneda(calculo.comision.total)}` +
+              `${calculo.envio ? `, envío ${moneda(calculo.envio)}` : ''}, retenciones ${moneda(calculo.isr + calculo.iva)}).`
+            : ' Mercado Libre cobra la comisión de ese tipo de publicación cuando vendas.'),
         buttons: [
           { text: 'Cancelar', role: 'cancel' },
           { text: 'Publicar', handler: () => { confirmar(datos); } },
@@ -431,9 +438,7 @@ const Nueva: React.FC = () => {
                   onIonInput={(e) => setDesc(String(e.detail.value || ''))} />
               </IonItem>
             </IonList>
-            <p className="nota ion-padding-horizontal">
-              El envío usa la configuración de tu cuenta de Mercado Libre. Clásica y Premium cobran comisión distinta por venta.
-            </p>
+            <Ganancia precio={Number(precio) || 0} categoriaId={cat?.id} tipo={tipo} condicion={condicion} onCalculo={setCalculo} />
           </>
         )}
 

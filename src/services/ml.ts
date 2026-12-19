@@ -195,3 +195,40 @@ export const ESTADOS: Record<string, string> = {
 };
 
 export const moneda = (n: number) => n.toLocaleString('es-MX', { style: 'currency', currency: 'MXN' });
+
+// ---------- Cuánto recibes ----------
+
+export interface Comision {
+  total: number;
+  porcentaje: number;
+  fijo: number;
+}
+
+/** Comisión exacta que cobra Mercado Libre por unidad vendida (incluye IVA), según precio, categoría y tipo. */
+export async function comision(precio: number, categoriaId: string, tipo: string): Promise<Comision> {
+  const r = await llamar<any>(
+    `/sites/${SITIO}/listing_prices?price=${precio}&category_id=${categoriaId}&listing_type_id=${tipo}`,
+  );
+  const x = Array.isArray(r) ? r.find((t: any) => t.listing_type_id === tipo) || r[0] : r;
+  const d = x?.sale_fee_details || {};
+  return { total: Number(x?.sale_fee_amount) || 0, porcentaje: Number(d.percentage_fee) || 0, fijo: Number(d.fixed_fee) || 0 };
+}
+
+export interface Paquete {
+  largo: number;
+  ancho: number;
+  alto: number;
+  /** gramos */
+  peso: number;
+}
+
+/** Lo que te cobra Mercado Libre por ofrecer envío gratis con ese paquete (Mercado Envíos). */
+export async function costoEnvioGratis(p: Paquete, precio: number, categoriaId: string, tipo: string, condicion: string): Promise<number> {
+  const s = await sesionVigente();
+  const dim = `${Math.ceil(p.largo)}x${Math.ceil(p.ancho)}x${Math.ceil(p.alto)},${Math.ceil(p.peso)}`;
+  const r = await llamar<any>(
+    `/users/${s.userId}/shipping_options/free?dimensions=${dim}&item_price=${precio}&listing_type_id=${tipo}` +
+      `&condition=${condicion}&mode=me2&category_id=${categoriaId}&verbose=true`,
+  );
+  return Number(r?.coverage?.all_country?.list_cost) || 0;
+}

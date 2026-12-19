@@ -71,6 +71,11 @@ const SECCIONES: { titulo: string; contenido: React.ReactNode }[] = [
           exposición), garantía y descripción (sin teléfonos ni enlaces).
         </li>
         <li>
+          <b>Cuánto recibes:</b> debajo de Venta se ve, por cada unidad vendida, el precio menos la comisión exacta de
+          Mercado Libre, el envío gratis (si lo activas y capturas medidas y peso) y las retenciones de ISR e IVA (cambian
+          si tienes o no RFC registrado). Se recalcula al cambiar el precio o el tipo de publicación.
+        </li>
+        <li>
           <b>Revisar y publicar:</b> te dice si falta algo; si no, sube las fotos y valida con Mercado Libre sin publicar.
           Si algo no pasa, muestra el motivo. Al final pide confirmar; solo al tocar <b>Publicar</b> se crea la
           publicación.

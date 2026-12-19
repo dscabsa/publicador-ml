@@ -118,3 +118,33 @@
 .ayuda li {
   margin-bottom: 8px;
 }
+
+/* ---------- Cuánto recibes ---------- */
+.ganancia {
+  padding: 4px 16px 8px;
+}
+.ganancia-fila {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 6px 0;
+  font-size: 0.95rem;
+}
+.ganancia-fila small {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--ion-color-medium);
+}
+.ganancia-fila > span:last-child {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.ganancia-total {
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1px solid var(--ion-color-step-200, #ddd);
+  font-weight: 700;
+  font-size: 1.1rem;
+  color: var(--ion-color-success);
+}
