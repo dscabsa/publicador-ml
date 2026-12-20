@@ -36,7 +36,7 @@ import { useLocation } from 'react-router-dom';
 import { borrarBorrador, guardarBorrador, guardarFoto, leerBorrador, nuevoId, tieneDatos, type FotoGuardada } from '../services/borradores';
 import { mensaje } from '../services/ajustes';
 import Ganancia, { type Calculo } from './Ganancia';
-import { leerRespuesta, pedirAClaude } from '../services/claude';
+import { copiarPeticion, leerRespuesta, pedirAClaude } from '../services/claude';
 import {
   atributosCategoria,
   categoria as leerCategoria,
@@ -246,6 +246,10 @@ const Nueva: React.FC = () => {
   // ---------- Claude ----------
   const claude = async () => {
     try {
+      toast({
+        message: 'La petición quedó copiada. En Claude, si solo ves las fotos, mantén presionado el cuadro de mensaje y toca Pegar.',
+        duration: 6000,
+      });
       await pedirAClaude(fotos.map((f) => f.path!).filter(Boolean), [titulo, notas].filter(Boolean).join('. '));
     } catch (e) {
       if (!/cancel/i.test(mensaje(e))) error(e);
@@ -497,6 +501,15 @@ const Nueva: React.FC = () => {
           <IonItem lines="none">
             <IonButton fill="outline" size="small" onClick={claude}><IonIcon slot="start" icon={sparklesOutline} />Pedir a Claude</IonButton>
             <IonButton fill="clear" size="small" onClick={pegarClaude}><IonIcon slot="start" icon={clipboardOutline} />Pegar respuesta</IonButton>
+          </IonItem>
+          <IonItem lines="none">
+            <IonNote className="nota">
+              Al pedir, la petición se copia sola: si en Claude solo llegan las fotos, pégala en el mensaje y envía. Luego copia
+              la respuesta completa y toca Pegar respuesta.{' '}
+              <a onClick={() => copiarPeticion([titulo, notas].filter(Boolean).join('. ')).then(() => toast({ message: 'Petición copiada.', duration: 2000 }))}>
+                Copiar petición otra vez
+              </a>
+            </IonNote>
           </IonItem>
         </IonList>
 

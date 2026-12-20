@@ -52,7 +52,8 @@ const SECCIONES: { titulo: string; contenido: React.ReactNode }[] = [
         </li>
         <li>
           <b>Claude (opcional):</b> escribe datos extra (por ejemplo "incluye caja y cargador") y toca{' '}
-          <b>Pedir a Claude</b>; en el menú de compartir elige la app de Claude. Copia el bloque de texto que responde,
+          <b>Pedir a Claude</b>; en el menú de compartir elige la app de Claude. La petición se copia sola: si en Claude
+          solo aparecen las fotos, mantén presionado el cuadro de mensaje, toca Pegar y envía. Copia el bloque de texto que responde,
           regresa y toca <b>Pegar respuesta</b>: se llenan título, descripción, precio, condición, marca y modelo.
         </li>
         <li>
