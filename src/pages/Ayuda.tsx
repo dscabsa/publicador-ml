@@ -84,6 +84,23 @@ const SECCIONES: { titulo: string; contenido: React.ReactNode }[] = [
     ),
   },
   {
+    titulo: 'Sin internet: borradores',
+    contenido: (
+      <ul>
+        <li>
+          Todo lo que capturas en una publicación nueva se guarda solo en el teléfono como <b>borrador</b>, con o sin
+          internet: fotos, título, condición, precio, cantidad, garantía y descripción.
+        </li>
+        <li>Sin conexión aparece un aviso; la categoría, las características y la publicación esperan a que haya internet.</li>
+        <li>
+          En Mis publicaciones, la pestaña <b>Borradores</b> los muestra. Toca uno para seguir; cuando tengas conexión,
+          busca la categoría, completa las características y publica. Al publicarse, el borrador se borra solo.
+        </li>
+        <li>Desliza un borrador a la izquierda para borrarlo.</li>
+      </ul>
+    ),
+  },
+  {
     titulo: '4. Detalle de una publicación',
     contenido: (
       <ul>

@@ -55,5 +55,11 @@ if ! grep -q "windowSplashScreenBackground" "$STYLES"; then
   perl -0pi -e 's#(<style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">)#$1\n        <item name="windowSplashScreenBackground">\@color/ic_launcher_background</item>\n        <item name="windowSplashScreenAnimatedIcon">\@mipmap/ic_launcher_foreground</item>\n        <item name="postSplashScreenTheme">\@style/AppTheme.NoActionBar</item>#' "$STYLES"
 fi
 
+# Los borradores guardan sus fotos en files/: compartirlas con Claude necesita esa carpeta en el FileProvider
+PATHS="android/app/src/main/res/xml/file_paths.xml"
+if [ -f "$PATHS" ] && ! grep -q "files-path" "$PATHS"; then
+  sed -i 's#</paths>#    <files-path name="borradores" path="." />\n</paths>#' "$PATHS"
+fi
+
 npx cap sync android
 echo "Listo. Abre el proyecto con: npx cap open android"

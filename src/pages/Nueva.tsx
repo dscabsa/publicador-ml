@@ -28,9 +28,12 @@ import {
   useIonAlert,
   useIonRouter,
   useIonToast,
+  useIonViewWillLeave,
 } from '@ionic/react';
-import { camera, closeCircle, images, sparklesOutline, clipboardOutline } from 'ionicons/icons';
-import { useMemo, useRef, useState } from 'react';
+import { camera, closeCircle, cloudOfflineOutline, images, sparklesOutline, clipboardOutline } from 'ionicons/icons';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
+import { borrarBorrador, guardarBorrador, guardarFoto, leerBorrador, nuevoId, tieneDatos, type FotoGuardada } from '../services/borradores';
 import { mensaje } from '../services/ajustes';
 import Ganancia, { type Calculo } from './Ganancia';
 import { leerRespuesta, pedirAClaude } from '../services/claude';
@@ -98,6 +101,113 @@ const Nueva: React.FC = () => {
   // fotos ya subidas (por si la validación falla y se vuelve a intentar, no se suben dos veces)
   const fotosSubidas = useRef(new Map<string, string>()).current;
 
+  // ---------- Borrador (se guarda solo, con o sin internet) ----------
+  const location = useLocation();
+  const borradorId = useRef(new URLSearchParams(location.search).get('borrador') || nuevoId());
+  const catPendiente = useRef<string | undefined>(undefined); // categoría del borrador mientras no hay internet
+  const [cargado, setCargado] = useState(false);
+  const [guardado, setGuardado] = useState(false);
+  const [enLinea, setEnLinea] = useState(navigator.onLine);
+  const guardando = useRef(Promise.resolve());
+  const pendiente = useRef<(() => void) | null>(null);
+  const creado = useRef(Date.now());
+  // al salir de la pantalla se guarda lo último aunque no haya pasado la espera
+  useIonViewWillLeave(() => pendiente.current?.());
+  useEffect(() => () => pendiente.current?.(), []);
+
+  useEffect(() => {
+    const on = () => setEnLinea(true);
+    const off = () => setEnLinea(false);
+    window.addEventListener('online', on);
+    window.addEventListener('offline', off);
+    return () => {
+      window.removeEventListener('online', on);
+      window.removeEventListener('offline', off);
+    };
+  }, []);
+
+  useEffect(() => {
+    leerBorrador(borradorId.current)
+      .then((b) => {
+        if (!b) return;
+        creado.current = b.creado;
+        setFotos(b.fotos);
+        setTitulo(b.titulo);
+        setNotas(b.notas);
+        setCondicion(b.condicion);
+        setPrecio(b.precio);
+        setCantidad(b.cantidad);
+        setGarantia(b.garantia);
+        setDesc(b.desc);
+        setValores(b.valores || {});
+        if (b.tipo) setTipo(b.tipo);
+        setGuardado(true);
+        if (b.categoriaId) {
+          catPendiente.current = b.categoriaId;
+          if (b.predicciones) setPredicciones(b.predicciones);
+          if (navigator.onLine) {
+            const p = b.predicciones?.find((x) => x.category_id === b.categoriaId);
+            elegirCategoria(p || ({ category_id: b.categoriaId, attributes: [] } as unknown as Prediccion));
+          }
+        }
+      })
+      .finally(() => setCargado(true));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // al volver la conexión, carga la categoría que quedó pendiente
+  useEffect(() => {
+    if (enLinea && cargado && !cat && catPendiente.current) {
+      const p = predicciones?.find((x) => x.category_id === catPendiente.current);
+      elegirCategoria(p || ({ category_id: catPendiente.current, attributes: [] } as unknown as Prediccion));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [enLinea, cargado]);
+
+  useEffect(() => {
+    if (!cargado) return;
+    const datos = { fotos, titulo, notas, precio, desc };
+    if (!tieneDatos(datos)) return;
+    const guardar = () => {
+      pendiente.current = null;
+      guardando.current = guardando.current.then(async () => {
+        try {
+          const id = borradorId.current;
+          const guardadas: FotoGuardada[] = [];
+          for (const f of fotos) guardadas.push(await guardarFoto(id, f));
+          await guardarBorrador({
+            id,
+            creado: creado.current,
+            actualizado: Date.now(),
+            fotos: guardadas,
+            titulo,
+            notas,
+            condicion,
+            precio,
+            cantidad,
+            garantia,
+            desc,
+            valores,
+            categoriaId: cat?.id || catPendiente.current,
+            predicciones: predicciones || undefined,
+            tipo,
+          });
+          setGuardado(true);
+          // las fotos nuevas ahora apuntan a su copia guardada
+          if (guardadas.some((g, i) => g.path !== fotos[i]?.path)) {
+            setFotos((actual) => actual.map((f) => guardadas.find((_, i) => fotos[i]?.webPath === f.webPath) || f));
+          }
+        } catch (e) {
+          toast({ message: `No se pudo guardar el borrador: ${mensaje(e)}`, duration: 4000, color: 'warning' });
+        }
+      });
+    };
+    pendiente.current = guardar;
+    const t = setTimeout(guardar, 700);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cargado, fotos, titulo, notas, condicion, precio, cantidad, garantia, desc, valores, cat, predicciones, tipo]);
+
   const error = (e: unknown) => toast({ message: mensaje(e), duration: 7000, color: 'danger' });
   const ponValor = (id: string, v: Valor) => setValores((x) => ({ ...x, [id]: v }));
 
@@ -144,8 +254,12 @@ const Nueva: React.FC = () => {
   };
 
   // ---------- Categoría ----------
-  const buscarCategoria = async (t = titulo) => {
+  const buscarCategoria = async (t = titulo, avisar = true) => {
     if (t.trim().length < 3) return;
+    if (!navigator.onLine) {
+      if (avisar) toast({ message: 'Sin internet: la categoría se elige cuando tengas conexión. Lo demás se guarda como borrador.', duration: 3500 });
+      return;
+    }
     setPredicciones(null);
     try {
       const p = await predecirCategoria(t);
@@ -161,6 +275,7 @@ const Nueva: React.FC = () => {
     try {
       const [c, a, tp] = await Promise.all([leerCategoria(p.category_id), atributosCategoria(p.category_id), tiposPublicacion(p.category_id)]);
       setCat(c);
+      catPendiente.current = undefined;
       setAttrs(a);
       setTipos(tp);
       setTipo((x) => (tp.some((t) => t.id === x) ? x : tp.find((t) => t.id === 'gold_special')?.id || tp[0]?.id || ''));
@@ -277,6 +392,8 @@ const Nueva: React.FC = () => {
       setProgreso({ texto: 'Publicando…' });
       const r = await publicar(datos, desc);
       setProgreso(null);
+      await guardando.current;
+      await borrarBorrador(borradorId.current);
       if (r.avisoDescripcion) toast({ message: r.avisoDescripcion, duration: 7000, color: 'warning' });
       else toast({ message: `Publicado: ${r.item.id}`, duration: 3000 });
       router.push(`/publicacion/${r.item.id}`, 'forward', 'replace');
@@ -334,6 +451,13 @@ const Nueva: React.FC = () => {
         {progreso && <IonProgressBar value={progreso.fraccion} type={progreso.fraccion === undefined ? 'indeterminate' : 'determinate'} />}
       </IonHeader>
       <IonContent>
+        {!enLinea && (
+          <div className="aviso sin-red">
+            <IonIcon icon={cloudOfflineOutline} />
+            <p>Sin internet. Captura fotos y datos: se guardan como borrador. La categoría, las características y la
+              publicación se completan cuando haya conexión.</p>
+          </div>
+        )}
         {/* Fotos */}
         <IonListHeader><IonLabel>Fotos</IonLabel></IonListHeader>
         <div className="fotos">
@@ -368,7 +492,7 @@ const Nueva: React.FC = () => {
             <IonInput label="Título *" labelPlacement="stacked" maxlength={60} counter value={titulo}
               placeholder="Producto, marca, modelo y característica"
               onIonInput={(e) => setTitulo(String(e.detail.value || ''))}
-              onIonBlur={() => { if (!cat) buscarCategoria(); }} />
+              onIonBlur={() => { if (!cat) buscarCategoria(titulo, false); }} />
           </IonItem>
           <IonItem lines="none">
             <IonButton size="small" onClick={() => buscarCategoria()} disabled={titulo.trim().length < 3}>Buscar categoría</IonButton>
@@ -391,60 +515,61 @@ const Nueva: React.FC = () => {
           {cat && <IonItem lines="none"><IonNote>{cat.path_from_root.map((x) => x.name).join(' › ')}</IonNote></IonItem>}
         </IonList>
 
+        <IonList inset>
+          <IonListHeader><IonLabel>Condición</IonLabel></IonListHeader>
+          <IonItem lines="none">
+            <IonSegment value={condicion} onIonChange={(e) => setCondicion(e.detail.value as typeof condicion)}>
+              {condiciones.map((c) => <IonSegmentButton key={c} value={c}>{CONDICIONES[c]}</IonSegmentButton>)}
+            </IonSegment>
+          </IonItem>
+        </IonList>
+
         {cat && (
-          <>
-            <IonList inset>
-              <IonListHeader><IonLabel>Condición</IonLabel></IonListHeader>
-              <IonItem lines="none">
-                <IonSegment value={condicion} onIonChange={(e) => setCondicion(e.detail.value as typeof condicion)}>
-                  {condiciones.map((c) => <IonSegmentButton key={c} value={c}>{CONDICIONES[c]}</IonSegmentButton>)}
-                </IonSegment>
-              </IonItem>
-            </IonList>
-
-            <IonList inset>
-              <IonListHeader><IonLabel>Características</IonLabel></IonListHeader>
-              {lista.map(campoAtributo)}
-              <IonItem lines="none">
-                <IonToggle checked={todos} onIonChange={(e) => setTodos(e.detail.checked)}>Mostrar las opcionales</IonToggle>
-              </IonItem>
-            </IonList>
-
-            <IonList inset>
-              <IonListHeader><IonLabel>Venta</IonLabel></IonListHeader>
-              <IonItem>
-                <IonInput label="Precio (MXN) *" labelPlacement="stacked" type="number" inputmode="decimal" value={precio}
-                  onIonInput={(e) => setPrecio(String(e.detail.value || ''))} />
-              </IonItem>
-              <IonItem>
-                <IonInput label="Cantidad disponible *" labelPlacement="stacked" type="number" inputmode="numeric" value={cantidad}
-                  onIonInput={(e) => setCantidad(String(e.detail.value || ''))} />
-              </IonItem>
-              <IonItem>
-                <IonSelect label="Tipo de publicación *" labelPlacement="stacked" interface="action-sheet" value={tipo}
-                  onIonChange={(e) => setTipo(e.detail.value)}>
-                  {tipos.map((t) => <IonSelectOption key={t.id} value={t.id}>{t.name}</IonSelectOption>)}
-                </IonSelect>
-              </IonItem>
-              <IonItem>
-                <IonSelect label="Garantía" labelPlacement="stacked" interface="action-sheet" value={garantia}
-                  onIonChange={(e) => setGarantia(e.detail.value)}>
-                  {GARANTIAS.map((g) => <IonSelectOption key={g.id} value={g.id}>{g.nombre}</IonSelectOption>)}
-                </IonSelect>
-              </IonItem>
-              <IonItem>
-                <IonTextarea label="Descripción" labelPlacement="stacked" autoGrow rows={4} value={desc}
-                  placeholder="Estado, qué incluye, medidas. Sin teléfonos ni enlaces."
-                  onIonInput={(e) => setDesc(String(e.detail.value || ''))} />
-              </IonItem>
-            </IonList>
-            <Ganancia precio={Number(precio) || 0} categoriaId={cat?.id} tipo={tipo} condicion={condicion} onCalculo={setCalculo} />
-          </>
+          <IonList inset>
+            <IonListHeader><IonLabel>Características</IonLabel></IonListHeader>
+            {lista.map(campoAtributo)}
+            <IonItem lines="none">
+              <IonToggle checked={todos} onIonChange={(e) => setTodos(e.detail.checked)}>Mostrar las opcionales</IonToggle>
+            </IonItem>
+          </IonList>
         )}
+
+        <IonList inset>
+          <IonListHeader><IonLabel>Venta</IonLabel></IonListHeader>
+          <IonItem>
+            <IonInput label="Precio (MXN) *" labelPlacement="stacked" type="number" inputmode="decimal" value={precio}
+              onIonInput={(e) => setPrecio(String(e.detail.value || ''))} />
+          </IonItem>
+          <IonItem>
+            <IonInput label="Cantidad disponible *" labelPlacement="stacked" type="number" inputmode="numeric" value={cantidad}
+              onIonInput={(e) => setCantidad(String(e.detail.value || ''))} />
+          </IonItem>
+          {cat && (
+            <IonItem>
+              <IonSelect label="Tipo de publicación *" labelPlacement="stacked" interface="action-sheet" value={tipo}
+                onIonChange={(e) => setTipo(e.detail.value)}>
+                {tipos.map((t) => <IonSelectOption key={t.id} value={t.id}>{t.name}</IonSelectOption>)}
+              </IonSelect>
+            </IonItem>
+          )}
+          <IonItem>
+            <IonSelect label="Garantía" labelPlacement="stacked" interface="action-sheet" value={garantia}
+              onIonChange={(e) => setGarantia(e.detail.value)}>
+              {GARANTIAS.map((g) => <IonSelectOption key={g.id} value={g.id}>{g.nombre}</IonSelectOption>)}
+            </IonSelect>
+          </IonItem>
+          <IonItem>
+            <IonTextarea label="Descripción" labelPlacement="stacked" autoGrow rows={4} value={desc}
+              placeholder="Estado, qué incluye, medidas. Sin teléfonos ni enlaces."
+              onIonInput={(e) => setDesc(String(e.detail.value || ''))} />
+          </IonItem>
+        </IonList>
+        {cat && <Ganancia precio={Number(precio) || 0} categoriaId={cat.id} tipo={tipo} condicion={condicion} onCalculo={setCalculo} />}
 
         <div className="ion-padding">
           {progreso && <p className="nota centro">{progreso.texto}</p>}
-          <IonButton expand="block" onClick={enviar} disabled={!!progreso || !cat}>Revisar y publicar</IonButton>
+          {guardado && <p className="nota centro">Guardado como borrador en este teléfono.</p>}
+          <IonButton expand="block" onClick={enviar} disabled={!!progreso || !cat || !enLinea}>Revisar y publicar</IonButton>
         </div>
       </IonContent>
     </IonPage>
