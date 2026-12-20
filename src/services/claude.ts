@@ -47,3 +47,26 @@ export async function leerRespuesta(): Promise<Sugerencia> {
     modelo: j.modelo || undefined,
   };
 }
+
+/** Prompt para mejorar fotos con un editor de imágenes con IA (ChatGPT, Gemini…), respetando las reglas de ML. */
+export const PROMPT_FOTOS = `Mejora esta foto para publicarla en Mercado Libre, sin cambiar el producto.
+
+Haz:
+- Fondo blanco puro (#FFFFFF), liso, sin sombras duras ni objetos alrededor. Conserva solo una sombra suave y natural debajo del producto.
+- Centra el producto y que ocupe entre el 80 % y el 90 % de la imagen, completo, sin cortes.
+- Corrige la iluminación: pareja, sin reflejos fuertes ni zonas quemadas u oscuras.
+- Ajusta el balance de blancos para que los colores se vean como en la realidad.
+- Endereza la perspectiva si la foto está chueca y aumenta un poco la nitidez.
+- Formato cuadrado, 1200 x 1200 px como mínimo.
+
+No hagas:
+- No cambies la forma, el color, la marca, el modelo ni el estado del producto.
+- No borres rayones, desgaste ni defectos: si es usado, debe verse tal cual está.
+- No agregues textos, logos, marcas de agua, bordes, accesorios ni otros objetos.
+- No inventes partes que no se ven en la foto original.
+
+Si es una foto de detalle (etiqueta, número de serie, un defecto), solo mejora la luz y la nitidez; conserva el fondo y el encuadre.
+
+Entrégame la imagen editada.`;
+
+export const copiarPromptFotos = () => Clipboard.write({ string: PROMPT_FOTOS });

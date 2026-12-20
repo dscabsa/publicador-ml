@@ -49,6 +49,9 @@ const SECCIONES: { titulo: string; contenido: React.ReactNode }[] = [
       <ol>
         <li>
           <b>Fotos:</b> Cámara o Galería. La primera es la portada (fondo claro, producto completo). La ✕ quita una foto.
+          <b> Copiar prompt para mejorar fotos</b> copia instrucciones para un editor de imágenes con IA (ChatGPT,
+          Gemini…): fondo blanco, luz pareja y encuadre, sin cambiar el producto. Pégalo junto con una foto a la vez y
+          revisa el resultado: si el producto ya no se ve igual, usa la original.
         </li>
         <li>
           <b>Claude (opcional):</b> escribe datos extra (por ejemplo "incluye caja y cargador") y toca{' '}

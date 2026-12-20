@@ -30,13 +30,13 @@ import {
   useIonToast,
   useIonViewWillLeave,
 } from '@ionic/react';
-import { camera, closeCircle, cloudOfflineOutline, images, sparklesOutline, clipboardOutline } from 'ionicons/icons';
+import { camera, closeCircle, cloudOfflineOutline, colorWandOutline, images, sparklesOutline, clipboardOutline } from 'ionicons/icons';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { borrarBorrador, guardarBorrador, guardarFoto, leerBorrador, nuevoId, tieneDatos, type FotoGuardada } from '../services/borradores';
 import { mensaje } from '../services/ajustes';
 import Ganancia, { type Calculo } from './Ganancia';
-import { copiarPeticion, leerRespuesta, pedirAClaude } from '../services/claude';
+import { copiarPeticion, copiarPromptFotos, leerRespuesta, pedirAClaude } from '../services/claude';
 import {
   atributosCategoria,
   categoria as leerCategoria,
@@ -490,6 +490,15 @@ const Nueva: React.FC = () => {
           <button className="foto agregar" onClick={elegirFotos}><IonIcon icon={images} /><span>Galería</span></button>
         </div>
         <p className="nota ion-padding-horizontal">La primera foto es la portada: fondo claro y el producto completo.</p>
+        <div className="ion-padding-horizontal">
+          <IonButton fill="outline" size="small" onClick={() =>
+            copiarPromptFotos().then(() => toast({
+              message: 'Prompt copiado. Pégalo junto con una foto en tu editor con IA (ChatGPT, Gemini…). Revisa que el producto se vea igual.',
+              duration: 5000,
+            }))}>
+            <IonIcon slot="start" icon={colorWandOutline} />Copiar prompt para mejorar fotos
+          </IonButton>
+        </div>
 
         {/* Claude */}
         <IonList inset>
