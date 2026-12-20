@@ -111,6 +111,7 @@ const Nueva: React.FC = () => {
   const guardando = useRef(Promise.resolve());
   const pendiente = useRef<(() => void) | null>(null);
   const creado = useRef(Date.now());
+  const avisado = useRef(false);
   // al salir de la pantalla se guarda lo último aunque no haya pasado la espera
   useIonViewWillLeave(() => pendiente.current?.());
   useEffect(() => () => pendiente.current?.(), []);
@@ -174,7 +175,20 @@ const Nueva: React.FC = () => {
         try {
           const id = borradorId.current;
           const guardadas: FotoGuardada[] = [];
-          for (const f of fotos) guardadas.push(await guardarFoto(id, f));
+          let fallo: unknown = null;
+          for (const f of fotos) {
+            try {
+              guardadas.push(await guardarFoto(id, f));
+            } catch (e) {
+              // la foto se queda como está; el resto del borrador sí se guarda
+              fallo = e;
+              guardadas.push({ path: f.path || f.webPath, webPath: f.webPath });
+            }
+          }
+          if (fallo && !avisado.current) {
+            avisado.current = true;
+            toast({ message: `Una foto no se pudo copiar al borrador: ${mensaje(fallo)}`, duration: 5000, color: 'warning' });
+          }
           await guardarBorrador({
             id,
             creado: creado.current,

@@ -54,12 +54,17 @@ export const nuevoId = () => `b${Date.now().toString(36)}${Math.random().toStrin
 /** Deja una foto en la carpeta del borrador (si ya está ahí, no la copia de nuevo). */
 export async function guardarFoto(id: string, f: { path?: string; webPath: string }): Promise<FotoGuardada> {
   if (f.path?.includes(`/${DIR}/${id}/`)) return { path: f.path, webPath: f.webPath };
+  // Filesystem.copy no crea carpetas: se crea antes (si ya existe, marca error y se ignora)
+  await Filesystem.mkdir({ path: `${DIR}/${id}`, directory: Directory.Data, recursive: true }).catch(() => undefined);
   const nombre = `${DIR}/${id}/${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}.jpg`;
   if (f.path) {
-    const r = await Filesystem.copy({ from: f.path, to: nombre, toDirectory: Directory.Data });
-    return { path: r.uri, webPath: Capacitor.convertFileSrc(r.uri) };
+    try {
+      const r = await Filesystem.copy({ from: f.path, to: nombre, toDirectory: Directory.Data });
+      return { path: r.uri, webPath: Capacitor.convertFileSrc(r.uri) };
+    } catch {
+      /* algunas galerías dan rutas que no se pueden copiar: se guarda el contenido */
+    }
   }
-  // sin ruta de archivo (navegador): se guarda el contenido
   const blob = await (await fetch(f.webPath)).blob();
   const data = await new Promise<string>((ok, mal) => {
     const lector = new FileReader();
