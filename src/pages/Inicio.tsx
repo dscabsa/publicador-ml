@@ -29,7 +29,7 @@ import { useEffect, useState } from 'react';
 import { leerSesion, mensaje } from '../services/ajustes';
 import AvisoActualizacion from './AvisoActualizacion';
 import { borrarBorrador, listarBorradores, type Borrador } from '../services/borradores';
-import { ESTADOS, misPublicaciones, moneda, type Publicacion } from '../services/ml';
+import { ESTADOS, miniatura, misPublicaciones, moneda, type Publicacion } from '../services/ml';
 
 const Inicio: React.FC = () => {
   const [items, setItems] = useState<Publicacion[] | null>(null);
@@ -161,7 +161,7 @@ const Inicio: React.FC = () => {
             {items.map((p) => (
               <IonItem key={p.id} routerLink={`/publicacion/${p.id}`} detail>
                 <IonThumbnail slot="start">
-                  {(p.secure_thumbnail || p.thumbnail) && <img src={p.secure_thumbnail || p.thumbnail} alt="" />}
+                  {miniatura(p) && <img src={miniatura(p)} alt="" />}
                 </IonThumbnail>
                 <IonLabel>
                   <h2>{p.title}</h2>

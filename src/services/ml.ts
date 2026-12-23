@@ -148,6 +148,13 @@ export interface Publicacion {
   secure_thumbnail?: string;
   listing_type_id?: string;
   category_id?: string;
+  pictures?: { id?: string; url?: string; secure_url?: string }[];
+}
+
+/** Miniatura de una publicación: secure_thumbnail, si no la primera foto, y siempre por https (el WebView bloquea http). */
+export function miniatura(p: Publicacion): string {
+  const u = p.secure_thumbnail || p.pictures?.[0]?.secure_url || p.pictures?.[0]?.url || p.thumbnail || '';
+  return u.replace(/^http:\/\//, 'https://');
 }
 
 export async function publicar(p: NuevaPublicacion, descripcion: string): Promise<{ item: Publicacion; avisoDescripcion?: string }> {
@@ -172,7 +179,7 @@ export async function misPublicaciones(status?: string): Promise<Publicacion[]> 
     ids.push(...r.results);
     if (offset + 50 >= r.paging.total) break;
   }
-  const campos = 'id,title,price,currency_id,available_quantity,sold_quantity,status,permalink,thumbnail,secure_thumbnail,listing_type_id,category_id';
+  const campos = 'id,title,price,currency_id,available_quantity,sold_quantity,status,permalink,thumbnail,secure_thumbnail,listing_type_id,category_id,pictures';
   const out: (Publicacion | null)[] = new Array(ids.length).fill(null);
   let siguiente = 0;
   const trabajador = async () => {
