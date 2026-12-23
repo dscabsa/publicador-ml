@@ -32,7 +32,14 @@ async function llamar<T>(ruta: string, opciones: RequestInit = {}, conSesion = t
     }
   }
   const texto = await r.text();
-  const j = texto ? JSON.parse(texto) : null;
+  let j: any = null;
+  try {
+    j = texto ? JSON.parse(texto) : null;
+  } catch {
+    // Mercado Libre a veces responde una página HTML (p. ej. 410 Gone de nginx) en vez de JSON
+    const titulo = texto.match(/<title>([^<]*)<\/title>/i)?.[1];
+    throw new ErrorML(r.status, [], `Mercado Libre respondió algo inesperado (${titulo || `Error ${r.status}`}).`);
+  }
   if (!r.ok) throw leerError(r.status, j);
   return j as T;
 }
@@ -154,7 +161,7 @@ export async function publicar(p: NuevaPublicacion, descripcion: string): Promis
   }
 }
 
-/** Mis publicaciones (todas las de la cuenta), de 20 en 20 para el multiget. */
+/** Mis publicaciones (todas las de la cuenta). El multiget /items?ids= ya no existe (410 Gone): se piden una por una, 6 a la vez. */
 export async function misPublicaciones(status?: string): Promise<Publicacion[]> {
   const s = await sesionVigente();
   const ids: string[] = [];
@@ -165,13 +172,20 @@ export async function misPublicaciones(status?: string): Promise<Publicacion[]> 
     ids.push(...r.results);
     if (offset + 50 >= r.paging.total) break;
   }
-  const out: Publicacion[] = [];
   const campos = 'id,title,price,currency_id,available_quantity,sold_quantity,status,permalink,thumbnail,secure_thumbnail,listing_type_id,category_id';
-  for (let i = 0; i < ids.length; i += 20) {
-    const r = await llamar<{ code: number; body: Publicacion }[]>(`/items?ids=${ids.slice(i, i + 20).join(',')}&attributes=${campos}`);
-    out.push(...r.filter((x) => x.code === 200).map((x) => x.body));
-  }
-  return out;
+  const out: (Publicacion | null)[] = new Array(ids.length).fill(null);
+  let siguiente = 0;
+  const trabajador = async () => {
+    while (siguiente < ids.length) {
+      const i = siguiente++;
+      out[i] = await llamar<Publicacion>(`/items/${ids[i]}?attributes=${campos}`).catch((e) => {
+        if (e instanceof ErrorML && e.status === 404) return null;
+        throw e;
+      });
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(6, ids.length) }, trabajador));
+  return out.filter((x): x is Publicacion => !!x);
 }
 
 export const publicacion = (id: string) => llamar<Publicacion>(`/items/${id}`);
